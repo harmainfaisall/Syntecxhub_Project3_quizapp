@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BrainBattle</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    :root {
+      --bg: #0f0c29;
+      --bg2: #1a1740;
+      --bg3: #252250;
+      --card: #1e1b3a;
+      --card2: #252250;
+      --text: #fff;
+      --text2: #a9a9c8;
+      --text3: #6b6b8a;
+      --purple: #8b5cf6;
+      --purple2: #a78bfa;
+      --purple3: #6d28d9;
+      --pink: #ec4899;
+      --cyan: #06b6d4;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --gold: #ffd700;
+      --border: #2d2a4a;
+      --radius: 14px;
+      --radius-sm: 8px;
+      --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .light {
+      --bg: #f0f2ff;
+      --bg2: #e8eaff;
+      --bg3: #dde0ff;
+      --card: #fff;
+      --card2: #f5f6ff;
+      --text: #1a1740;
+      --text2: #4a4a70;
+      --text3: #8888aa;
+      --border: #d0d3f0;
+      --shadow: 0 8px 32px rgba(100, 80, 200, 0.12);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.3s, color 0.3s
+    }
+
+    #root {
+      min-height: 100vh
+    }
+
+    .screen {
+      min-height: 100vh;
+      padding: 1rem;
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow)
+    }
+
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 0.75rem 1.5rem;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      width: 100%
+    }
+
+    .btn:active {
+      transform: scale(0.97)
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--purple), var(--pink));
+      color: #fff
+    }
+
+    .btn-secondary {
+      background: var(--card2);
+      color: var(--text);
+      border: 1px solid var(--border)
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--purple2);
+      border: 2px solid var(--purple)
+    }
+
+    .btn-sm {
+      padding: 0.5rem 1rem;
+      font-size: 13px;
+      border-radius: 6px
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600
+    }
+
+    .grad-text {
+      background: linear-gradient(135deg, var(--purple2), var(--pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text
+    }
+
+    .fade-in {
+      animation: fadeIn 0.4s ease
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    .slide-in {
+      animation: slideIn 0.3s ease
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(20px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0)
+      }
+    }
+
+    .progress-bar {
+      height: 6px;
+      background: var(--bg3);
+      border-radius: 3px;
+      overflow: hidden
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--purple), var(--pink));
+      border-radius: 3px;
+      transition: width 0.5s ease
+    }
+
+    .answer-opt {
+      background: var(--card2);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      transition: all 0.25s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left
+    }
+
+    .answer-opt:hover:not(.disabled) {
+      border-color: var(--purple);
+      transform: translateX(4px)
+    }
+
+    .answer-opt.correct {
+      border-color: var(--green);
+      background: rgba(16, 185, 129, 0.12)
+    }
+
+    .answer-opt.wrong {
+      border-color: var(--red);
+      background: rgba(239, 68, 68, 0.12)
+    }
+
+    .answer-opt.disabled {
+      cursor: not-allowed;
+      pointer-events: none
+    }
+
+    .opt-label {
+      min-width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--bg3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0
+    }
+
+    .correct .opt-label {
+      background: var(--green);
+      color: #fff
+    }
+
+    .wrong .opt-label {
+      background: var(--red);
+      color: #fff
+    }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px
+    }
+
+    .stat-box {
+      background: var(--card2);
+      border-radius: var(--radius-sm);
+      padding: 1rem;
+      text-align: center;
+      border: 1px solid var(--border)
+    }
+
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.6rem 1.2rem;
+      font-size: 14px;
+      z-index: 999;
+      box-shadow: var(--shadow);
+      animation: toast 2.5s ease forwards
+    }
+
+    @keyframes toast {
+      0% {
+        opacity: 0;
+        top: 40px
+      }
+
+      10%,
+      80% {
+        opacity: 1;
+        top: 20px
+      }
+
+      100% {
+        opacity: 0;
+        top: 0
+      }
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: flex-end;
+      z-index: 100
+    }
+
+    .modal-sheet {
+      background: var(--card);
+      border-radius: 20px 20px 0 0;
+      padding: 1.5rem;
+      width: 100%;
+      max-height: 80vh;
+      overflow-y: auto;
+      animation: slideUp 0.3s ease
+    }
+
+    @keyframes slideUp {
+      from {
+        transform: translateY(100%)
+      }
+
+      to {
+        transform: translateY(0)
+      }
+    }
+
+    .explanation-box {
+      background: rgba(139, 92, 246, 0.1);
+      border-left: 3px solid var(--purple);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      padding: 0.75rem 1rem;
+      margin-top: 0.75rem;
+      font-size: 13px;
+      color: var(--text2);
+      line-height: 1.5
+    }
+
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 0 1rem
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--purple), var(--pink));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer
+    }
+
+    .dark-toggle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px
+    }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px
+    }
+
+    .cat-card {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      position: relative;
+      overflow: hidden
+    }
+
+    .cat-card:hover,
+    .cat-card.selected {
+      border-color: var(--purple);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 20px rgba(139, 92, 246, 0.25)
+    }
+
+    .cat-card.selected::after {
+      content: '✓';
+      position: absolute;
+      top: 6px;
+      right: 10px;
+      color: var(--purple2);
+      font-weight: 700;
+      font-size: 14px
+    }
+
+    .diff-btn {
+      flex: 1;
+      padding: 0.65rem;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--card2);
+      color: var(--text2);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      transition: all 0.2s;
+      text-align: center
+    }
+
+    .diff-btn.active-easy {
+      border-color: var(--green);
+      color: var(--green);
+      background: rgba(16, 185, 129, 0.1)
+    }
+
+    .diff-btn.active-medium {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: rgba(245, 158, 11, 0.1)
+    }
+
+    .diff-btn.active-hard {
+      border-color: var(--red);
+      color: var(--red);
+      background: rgba(239, 68, 68, 0.1)
+    }
+
+    .leaderboard-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-sm);
+      background: var(--card2);
+      border: 1px solid var(--border)
+    }
+
+    .rank-badge {
+      min-width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px
+    }
+
+    .review-item {
+      background: var(--card2);
+      border-radius: var(--radius-sm);
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--border)
+    }
+
+    .review-item.correct-r {
+      border-left-color: var(--green)
+    }
+
+    .review-item.wrong-r {
+      border-left-color: var(--red)
+    }
+
+    input[type=text] {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 1rem;
+      color: var(--text);
+      font-size: 14px;
+      width: 100%;
+      outline: none
+    }
+
+    input[type=text]:focus {
+      border-color: var(--purple)
+    }
+
+    ::-webkit-scrollbar {
+      width: 4px
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 2px
+    }
+  </style>
+</head>
+
+<body>
+  <div id="root"></div>
+  <script>
+    const { useState, useEffect, useRef } = React;
+    const h = React.createElement;
+
+    // ============================================================
+    // QUESTIONS DATABASE — Add more questions here easily!
+    // Format: { q, opts:[A,B,C,D], ans: index(0-3), exp, diff }
+    // ============================================================
+    const QUESTIONS = {
+      "General Knowledge": [
+        { q: "What is the capital city of Australia?", opts: ["Sydney", "Melbourne", "Canberra", "Brisbane"], ans: 2, exp: "Canberra is Australia's capital, chosen as a compromise between Sydney and Melbourne.", diff: "easy" },
+        { q: "How many sides does a hexagon have?", opts: ["5", "6", "7", "8"], ans: 1, exp: "A hexagon has 6 sides. The prefix 'hex' means six in Greek.", diff: "easy" },
+        { q: "Which planet is known as the Red Planet?", opts: ["Venus", "Saturn", "Jupiter", "Mars"], ans: 3, exp: "Mars appears red due to iron oxide (rust) on its surface.", diff: "easy" },
+        { q: "What is the largest ocean on Earth?", opts: ["Atlantic", "Indian", "Pacific", "Arctic"], ans: 2, exp: "The Pacific Ocean covers about 165 million km², making it the world's largest.", diff: "easy" },
+        { q: "Which country has the most natural lakes in the world?", opts: ["Russia", "USA", "Brazil", "Canada"], ans: 3, exp: "Canada has over 60% of the world's natural lakes — more than 3 million lakes.", diff: "medium" },
+        { q: "What is the speed of light (approx) in km/s?", opts: ["150,000", "300,000", "450,000", "600,000"], ans: 1, exp: "The speed of light in a vacuum is approximately 299,792 km/s, rounded to 300,000.", diff: "medium" },
+        { q: "Which element has the atomic number 79?", opts: ["Silver", "Platinum", "Gold", "Copper"], ans: 2, exp: "Gold (Au) has atomic number 79 on the periodic table.", diff: "hard" },
+        { q: "What is the smallest country in the world?", opts: ["Monaco", "San Marino", "Vatican City", "Liechtenstein"], ans: 2, exp: "Vatican City is the world's smallest country at just 0.44 km².", diff: "easy" },
+      ],
+      "Science": [
+        { q: "What gas do plants absorb during photosynthesis?", opts: ["Oxygen", "Nitrogen", "Carbon Dioxide", "Hydrogen"], ans: 2, exp: "Plants absorb CO₂ during photosynthesis and release oxygen as a byproduct.", diff: "easy" },
+        { q: "What is the chemical symbol for water?", opts: ["WO", "HO", "H₂O", "O₂H"], ans: 2, exp: "Water is H₂O — two hydrogen atoms bonded to one oxygen atom.", diff: "easy" },
+        { q: "What is the powerhouse of the cell?", opts: ["Nucleus", "Ribosome", "Mitochondria", "Vacuole"], ans: 2, exp: "Mitochondria produce ATP energy through cellular respiration.", diff: "easy" },
+        { q: "What force keeps planets in orbit around the Sun?", opts: ["Magnetism", "Gravity", "Nuclear force", "Friction"], ans: 1, exp: "Gravity is the attractive force that keeps planets in orbital paths.", diff: "easy" },
+        { q: "DNA stands for?", opts: ["Dioxynucleic Acid", "Deoxyribonucleic Acid", "Dinucleic Acid", "Diribose Acid"], ans: 1, exp: "DNA = Deoxyribonucleic Acid, the molecule carrying genetic instructions.", diff: "medium" },
+        { q: "Which organ produces insulin in the human body?", opts: ["Liver", "Kidney", "Pancreas", "Thyroid"], ans: 2, exp: "The pancreas produces insulin to regulate blood sugar levels.", diff: "medium" },
+        { q: "What is the half-life of Carbon-14?", opts: ["1,000 years", "5,730 years", "10,000 years", "50,000 years"], ans: 1, exp: "Carbon-14 has a half-life of approximately 5,730 years, used in radiocarbon dating.", diff: "hard" },
+        { q: "Which planet has the most moons?", opts: ["Jupiter", "Saturn", "Uranus", "Neptune"], ans: 1, exp: "Saturn has 146 confirmed moons as of 2024, more than any other planet.", diff: "medium" },
+      ],
+      "History": [
+        { q: "In which year did World War II end?", opts: ["1943", "1944", "1945", "1946"], ans: 2, exp: "WWII ended in 1945: V-E Day (May 8) in Europe and V-J Day (Sep 2) in the Pacific.", diff: "easy" },
+        { q: "Who was the first President of the United States?", opts: ["Thomas Jefferson", "John Adams", "George Washington", "Benjamin Franklin"], ans: 2, exp: "George Washington served as the 1st US President from 1789 to 1797.", diff: "easy" },
+        { q: "The Great Wall of China was primarily built during which dynasty?", opts: ["Han", "Tang", "Ming", "Qing"], ans: 2, exp: "Most of the existing Great Wall was built during the Ming Dynasty (1368–1644).", diff: "medium" },
+        { q: "Who discovered America in 1492?", opts: ["Vasco da Gama", "Ferdinand Magellan", "Christopher Columbus", "Amerigo Vespucci"], ans: 2, exp: "Christopher Columbus landed in the Americas on October 12, 1492.", diff: "easy" },
+        { q: "The French Revolution began in which year?", opts: ["1769", "1776", "1789", "1799"], ans: 2, exp: "The French Revolution began in 1789 with the storming of the Bastille on July 14.", diff: "medium" },
+        { q: "Who wrote the 'Art of War'?", opts: ["Confucius", "Sun Tzu", "Lao Tzu", "Mencius"], ans: 1, exp: "Sun Tzu was a Chinese military strategist who wrote The Art of War ~500 BCE.", diff: "medium" },
+        { q: "Which ancient wonder was located in Alexandria, Egypt?", opts: ["Colossus of Rhodes", "Hanging Gardens", "Lighthouse of Alexandria", "Temple of Artemis"], ans: 2, exp: "The Lighthouse of Alexandria (Pharos) stood ~137m tall and guided ships.", diff: "hard" },
+      ],
+      "Pakistan GK": [
+        { q: "What is the capital of Pakistan?", opts: ["Lahore", "Karachi", "Islamabad", "Peshawar"], ans: 2, exp: "Islamabad became Pakistan's capital in 1966, replacing Karachi.", diff: "easy" },
+        { q: "When did Pakistan gain independence?", opts: ["August 14, 1947", "August 15, 1947", "March 23, 1940", "October 7, 1958"], ans: 0, exp: "Pakistan achieved independence on August 14, 1947 from British rule.", diff: "easy" },
+        { q: "Who is the founder of Pakistan?", opts: ["Allama Iqbal", "Liaquat Ali Khan", "Muhammad Ali Jinnah", "Zulfikar Ali Bhutto"], ans: 2, exp: "Quaid-e-Azam Muhammad Ali Jinnah founded Pakistan and served as its first Governor-General.", diff: "easy" },
+        { q: "What is the national language of Pakistan?", opts: ["Punjabi", "Pashto", "Sindhi", "Urdu"], ans: 3, exp: "Urdu is Pakistan's national language, though spoken natively by only ~8% of population.", diff: "easy" },
+        { q: "K2 is in which mountain range?", opts: ["Himalayas", "Karakoram", "Hindu Kush", "Pamir"], ans: 1, exp: "K2 (8,611m) is in the Karakoram Range on the Pakistan-China border.", diff: "medium" },
+        { q: "Which Pakistani scientist won the Nobel Prize in Physics in 1979?", opts: ["A.Q. Khan", "Dr. Samar Mubarakmand", "Dr. Abdus Salam", "Atta-ur-Rahman"], ans: 2, exp: "Dr. Abdus Salam won the 1979 Nobel Prize in Physics for electroweak unification theory.", diff: "hard" },
+        { q: "What does 'Pakistan' literally mean?", opts: ["Land of the Pure", "Land of Five Rivers", "Eastern Land", "Holy Homeland"], ans: 0, exp: "Pakistan means 'Land of the Pure' — 'Pak' (pure) + 'stan' (land) in Urdu/Persian.", diff: "easy" },
+        { q: "Which city is known as the 'City of Lights' in Pakistan?", opts: ["Lahore", "Islamabad", "Karachi", "Faisalabad"], ans: 2, exp: "Karachi is called the 'City of Lights' and is Pakistan's largest city and economic hub.", diff: "easy" },
+      ],
+      "Movies": [
+        { q: "Who directed 'Inception' (2010)?", opts: ["Steven Spielberg", "James Cameron", "Christopher Nolan", "Ridley Scott"], ans: 2, exp: "Christopher Nolan wrote and directed Inception, the mind-bending sci-fi thriller.", diff: "easy" },
+        { q: "In which fictional city does Batman live?", opts: ["Metropolis", "Star City", "Gotham City", "Central City"], ans: 2, exp: "Batman protects Gotham City, a fictional NYC-inspired metropolis in DC Comics.", diff: "easy" },
+        { q: "Which movie features: 'May the Force be with you'?", opts: ["Star Trek", "Star Wars", "Dune", "Interstellar"], ans: 1, exp: "'May the Force be with you' is the iconic phrase from the Star Wars franchise.", diff: "easy" },
+        { q: "The 1994 film 'Forrest Gump' stars which actor?", opts: ["Tom Cruise", "Brad Pitt", "Tom Hanks", "Denzel Washington"], ans: 2, exp: "Tom Hanks played Forrest Gump and won his second consecutive Best Actor Oscar.", diff: "easy" },
+        { q: "Which film won Best Picture at the 2020 Oscars?", opts: ["1917", "Joker", "Once Upon a Time in Hollywood", "Parasite"], ans: 3, exp: "Parasite (Bong Joon-ho) made history as the first non-English film to win Best Picture.", diff: "medium" },
+        { q: "Who played Iron Man in the Marvel Cinematic Universe?", opts: ["Chris Evans", "Chris Hemsworth", "Robert Downey Jr.", "Mark Ruffalo"], ans: 2, exp: "Robert Downey Jr. played Tony Stark / Iron Man across 10+ MCU films.", diff: "easy" },
+      ],
+      "Sports": [
+        { q: "How many players are in a standard soccer team on the field?", opts: ["9", "10", "11", "12"], ans: 2, exp: "Each football team fields 11 players, including the goalkeeper.", diff: "easy" },
+        { q: "Which country has won the most FIFA World Cup titles?", opts: ["Germany", "Argentina", "Italy", "Brazil"], ans: 3, exp: "Brazil has won the FIFA World Cup 5 times (1958, 1962, 1970, 1994, 2002).", diff: "easy" },
+        { q: "In cricket, what is a 'hat-trick'?", opts: ["Scoring 100 runs", "Taking 3 wickets in 3 consecutive balls", "Hitting 3 sixes in a row", "Scoring 3 boundaries"], ans: 1, exp: "A hat-trick is when a bowler takes 3 wickets on 3 consecutive deliveries.", diff: "easy" },
+        { q: "Which sport uses a shuttlecock?", opts: ["Tennis", "Badminton", "Squash", "Pickleball"], ans: 1, exp: "Badminton uses a shuttlecock hit over a net.", diff: "easy" },
+        { q: "Who holds the record for most Grand Slam tennis titles?", opts: ["Roger Federer", "Rafael Nadal", "Novak Djokovic", "Pete Sampras"], ans: 2, exp: "Novak Djokovic holds the record with 24 Grand Slam titles as of 2024.", diff: "medium" },
+        { q: "In which city were the first modern Olympic Games held?", opts: ["Paris", "London", "Rome", "Athens"], ans: 3, exp: "The first modern Olympics were held in Athens, Greece in 1896.", diff: "medium" },
+        { q: "How many points is a touchdown worth in American Football?", opts: ["3", "5", "6", "7"], ans: 2, exp: "A touchdown is worth 6 points; the extra point kick adds 1 more.", diff: "easy" },
+      ],
+      "Islamic Knowledge": [
+        { q: "How many pillars of Islam are there?", opts: ["3", "4", "5", "6"], ans: 2, exp: "The Five Pillars of Islam are: Shahada, Salat, Zakat, Sawm, and Hajj.", diff: "easy" },
+        { q: "In which month is Ramadan observed?", opts: ["Sha'ban", "Ramadan (9th month)", "Muharram", "Dhul Hijja"], ans: 1, exp: "Ramadan is the 9th month of the Islamic lunar calendar.", diff: "easy" },
+        { q: "What is the holy book of Islam?", opts: ["Torah", "Bible", "Quran", "Zabur"], ans: 2, exp: "The Quran is Islam's holy scripture, revealed to Prophet Muhammad (PBUH).", diff: "easy" },
+        { q: "In which city was Prophet Muhammad (PBUH) born?", opts: ["Medina", "Jerusalem", "Mecca", "Taif"], ans: 2, exp: "Prophet Muhammad (PBUH) was born in Mecca in approximately 570 CE.", diff: "easy" },
+        { q: "What is the direction Muslims face during prayer?", opts: ["East", "West", "Toward Mecca (Qibla)", "North"], ans: 2, exp: "Muslims face the Kaaba in Mecca (Qibla direction) during all five daily prayers.", diff: "easy" },
+        { q: "How many Surahs (chapters) are in the Quran?", opts: ["99", "100", "114", "120"], ans: 2, exp: "The Quran contains 114 Surahs totaling 6,236 verses (Ayahs).", diff: "medium" },
+        { q: "What is the Zakat rate on savings (Nisab threshold met)?", opts: ["1%", "2.5%", "5%", "10%"], ans: 1, exp: "Zakat on savings/gold/silver is 2.5% annually.", diff: "medium" },
+        { q: "What is the name of the Islamic pilgrimage to Mecca?", opts: ["Umrah", "Ziyarat", "Hajj", "Salat"], ans: 2, exp: "Hajj is the annual Islamic pilgrimage to Mecca, obligatory once in a lifetime for able Muslims.", diff: "easy" },
+      ],
+      "Technology": [
+        { q: "What does 'CPU' stand for?", opts: ["Central Processing Unit", "Computer Power Unit", "Central Program Utility", "Core Processing Unit"], ans: 0, exp: "CPU = Central Processing Unit — the primary chip that executes instructions.", diff: "easy" },
+        { q: "Who created the Python programming language?", opts: ["Google", "Microsoft", "Guido van Rossum", "Apple"], ans: 2, exp: "Guido van Rossum created Python in 1991 as a personal project.", diff: "medium" },
+        { q: "What does HTTP stand for?", opts: ["HyperText Transfer Protocol", "High Transfer Text Protocol", "Hyper Terminal Transfer Process", "HyperText Transmission Process"], ans: 0, exp: "HTTP = HyperText Transfer Protocol, the foundation of web data communication.", diff: "easy" },
+        { q: "What is the binary representation of decimal 10?", opts: ["1000", "1010", "1100", "0110"], ans: 1, exp: "Decimal 10 = 1010 in binary (8+0+2+0 = 10).", diff: "medium" },
+        { q: "Who is considered the father of computers?", opts: ["Alan Turing", "Bill Gates", "Charles Babbage", "John von Neumann"], ans: 2, exp: "Charles Babbage designed the Analytical Engine (1837), the first computer concept.", diff: "medium" },
+        { q: "What does 'RAM' stand for?", opts: ["Random Access Memory", "Read Access Module", "Rapid Action Memory", "Read And Modify"], ans: 0, exp: "RAM = Random Access Memory, volatile memory used for active program data.", diff: "easy" },
+        { q: "Which company developed the Android operating system?", opts: ["Apple", "Microsoft", "Google", "Samsung"], ans: 2, exp: "Google acquired Android Inc. in 2005 and released Android 1.0 in 2008.", diff: "easy" },
+      ],
+    };
+
+    const CATEGORIES = Object.keys(QUESTIONS);
+    const CAT_ICONS = { "General Knowledge": "🌍", "Science": "🔬", "History": "📜", "Pakistan GK": "🇵🇰", "Movies": "🎬", "Sports": "⚽", "Islamic Knowledge": "☪️", "Technology": "💻" };
+    const CAT_COLORS = { "General Knowledge": "#8b5cf6", "Science": "#06b6d4", "History": "#f59e0b", "Pakistan GK": "#10b981", "Movies": "#ec4899", "Sports": "#ef4444", "Islamic Knowledge": "#34d399", "Technology": "#3b82f6" };
+
+    const FAKE_LEADERBOARD = [
+      { name: "AliRaza92", score: 980, cat: "Science", streak: 12 },
+      { name: "ZainabK", score: 950, cat: "Islamic Knowledge", streak: 9 },
+      { name: "CryptoKing", score: 920, cat: "Technology", streak: 7 },
+      { name: "HistoryNerd", score: 890, cat: "History", streak: 15 },
+      { name: "SportsFan", score: 860, cat: "Sports", streak: 5 },
+      { name: "PakistanPride", score: 840, cat: "Pakistan GK", streak: 11 },
+      { name: "QuizMaster", score: 810, cat: "General Knowledge", streak: 8 },
+      { name: "FilmBuff", score: 780, cat: "Movies", streak: 4 },
+      { name: "ScienceGeek", score: 750, cat: "Science", streak: 6 },
+      { name: "GKChampion", score: 720, cat: "General Knowledge", streak: 3 },
+    ];
+
+    // ============================================================
+    // SOUND EFFECTS using Web Audio API (no files needed)
+    // ============================================================
+    function playSound(type) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
+        if (type === 'correct') {
+          o.frequency.setValueAtTime(523, ctx.currentTime);
+          o.frequency.setValueAtTime(659, ctx.currentTime + 0.1);
+          o.frequency.setValueAtTime(784, ctx.currentTime + 0.2);
+          g.gain.setValueAtTime(0.3, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+        } else if (type === 'wrong') {
+          o.frequency.setValueAtTime(220, ctx.currentTime);
+          o.frequency.setValueAtTime(180, ctx.currentTime + 0.15);
+          g.gain.setValueAtTime(0.3, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+        } else if (type === 'tick') {
+          o.frequency.setValueAtTime(800, ctx.currentTime);
+          g.gain.setValueAtTime(0.1, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.05);
+        }
+        o.start(ctx.currentTime);
+        o.stop(ctx.currentTime + 0.6);
+      } catch (e) { }
+    }
+
+    // ============================================================
+    // CONFETTI on high scores
+    // ============================================================
+    function fireConfetti() {
+      if (typeof confetti !== 'undefined') {
+        confetti({ particleCount: 120, spread: 70, origin: { y: 0.6 } });
+        setTimeout(() => confetti({ particleCount: 60, spread: 100, origin: { y: 0.5, x: 0.2 } }), 300);
+        setTimeout(() => confetti({ particleCount: 60, spread: 100, origin: { y: 0.5, x: 0.8 } }), 500);
+      }
+    }
+
+    // ============================================================
+    // LOCAL STORAGE helpers
+    // ============================================================
+    function getStorage(key, def) {
+      try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; }
+      catch { return def; }
+    }
+    function setStorage(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch { }
+    }
+
+    // ============================================================
+    // MAIN APP COMPONENT
+    // ============================================================
+    function App() {
+      const [screen, setScreen] = useState('home');        // home | quiz | results
+      const [darkMode, setDarkMode] = useState(true);
+      const [selectedCat, setSelectedCat] = useState('General Knowledge');
+      const [selectedDiff, setSelectedDiff] = useState('medium');
+      const [questions, setQuestions] = useState([]);
+      const [currentQ, setCurrentQ] = useState(0);
+      const [selectedAns, setSelectedAns] = useState(null);
+      const [score, setScore] = useState(0);
+      const [answers, setAnswers] = useState([]);
+      const [timeLeft, setTimeLeft] = useState(20);
+      const [timerActive, setTimerActive] = useState(false);
+      const [startTime, setStartTime] = useState(null);
+      const [elapsed, setElapsed] = useState(0);
+      const [toast, setToast] = useState(null);
+      const [showReview, setShowReview] = useState(false);
+      const [showLeaderboard, setShowLeaderboard] = useState(false);
+      const [showProfile, setShowProfile] = useState(false);
+      const [playerName, setPlayerName] = useState(() => getStorage('bb_name', 'Champion'));
+      const [history, setHistory] = useState(() => getStorage('bb_history', []));
+      const [streak, setStreak] = useState(() => getStorage('bb_streak', 0));
+      const [soundOn, setSoundOn] = useState(true);
+      const timerRef = useRef(null);
+      const elapsedRef = useRef(null);
+
+      // Apply dark/light mode
+      useEffect(() => { document.body.className = darkMode ? '' : 'light'; }, [darkMode]);
+
+      function showToast(msg) { setToast(msg); setTimeout(() => setToast(null), 2600); }
+
+      function shuffleArray(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+      // ---- Start Quiz ----
+      function startQuiz() {
+        const pool = QUESTIONS[selectedCat] || [];
+        const filtered = selectedDiff === 'all' ? pool : pool.filter(q => q.diff === selectedDiff);
+        const src = filtered.length >= 4 ? filtered : pool;
+        const shuffled = shuffleArray(src).slice(0, Math.min(10, src.length)).map(q => ({
+          ...q,
+          // Shuffle answer options while tracking original index
+          shuffledOpts: shuffleArray(q.opts.map((o, i) => ({ text: o, origIdx: i }))),
+        }));
+        setQuestions(shuffled);
+        setCurrentQ(0); setSelectedAns(null); setScore(0); setAnswers([]);
+        setTimeLeft(20); setTimerActive(true);
+        setStartTime(Date.now()); setElapsed(0);
+        setScreen('quiz');
+      }
+
+      // ---- Timer effect ----
+      useEffect(() => {
+        if (screen === 'quiz' && timerActive) {
+          timerRef.current = setInterval(() => {
+            setTimeLeft(t => {
+              if (t <= 1) { clearInterval(timerRef.current); handleTimeout(); return 0; }
+              if (t <= 5 && soundOn) playSound('tick');
+              return t - 1;
+            });
+          }, 1000);
+          elapsedRef.current = setInterval(() => setElapsed(e => e + 1), 1000);
+        }
+        return () => { clearInterval(timerRef.current); clearInterval(elapsedRef.current); };
+      }, [screen, timerActive, currentQ]);
+
+      function handleTimeout() {
+        if (selectedAns !== null) return;
+        setSelectedAns(-1);
+        setTimerActive(false);
+        const q = questions[currentQ];
+        const correctShuffledIdx = q.shuffledOpts.findIndex(o => o.origIdx === q.ans);
+        setAnswers(a => [...a, { qIdx: currentQ, chosen: -1, correct: false, correctIdx: correctShuffledIdx }]);
+        setTimeout(() => nextQuestion(), 2000);
+      }
+
+      // ---- Handle Answer Selection ----
+      function handleAnswer(shuffledIdx) {
+        if (selectedAns !== null) return;
+        clearInterval(timerRef.current); setTimerActive(false);
+        const q = questions[currentQ];
+        const origIdx = q.shuffledOpts[shuffledIdx].origIdx;
+        const isCorrect = origIdx === q.ans;
+        const correctShuffledIdx = q.shuffledOpts.findIndex(o => o.origIdx === q.ans);
+        setSelectedAns(shuffledIdx);
+        if (isCorrect) {
+          // Score = base 50 pts + up to 50 bonus for speed
+          const pts = Math.round(50 + (timeLeft / 20) * 50);
+          setScore(s => s + pts);
+          if (soundOn) playSound('correct');
+        } else {
+          if (soundOn) playSound('wrong');
+        }
+        setAnswers(a => [...a, { qIdx: currentQ, chosen: shuffledIdx, correct: isCorrect, correctIdx: correctShuffledIdx }]);
+        setTimeout(() => nextQuestion(), 2200);
+      }
+
+      function nextQuestion() {
+        clearInterval(timerRef.current); clearInterval(elapsedRef.current);
+        if (currentQ + 1 >= questions.length) {
+          endQuiz();
+        } else {
+          setCurrentQ(c => c + 1);
+          setSelectedAns(null);
+          setTimeLeft(20);
+          setTimerActive(true);
+        }
+      }
+
+      function endQuiz() {
+        const totalElapsed = Math.round((Date.now() - startTime) / 1000);
+        setElapsed(totalElapsed); setTimerActive(false);
+        const correctCount = answers.filter(a => a.correct).length;
+        const pct = Math.round((correctCount / questions.length) * 100);
+        const newEntry = { cat: selectedCat, diff: selectedDiff, score, correct: correctCount, total: questions.length, pct, time: totalElapsed, date: new Date().toLocaleDateString() };
+        const newHistory = [newEntry, ...history].slice(0, 20);
+        setHistory(newHistory); setStorage('bb_history', newHistory);
+        const newStreak = streak + 1;
+        setStreak(newStreak); setStorage('bb_streak', newStreak);
+        if (pct >= 80) fireConfetti();
+        setScreen('results');
+      }
+
+      function goHome() { setScreen('home'); setTimerActive(false); clearInterval(timerRef.current); clearInterval(elapsedRef.current); }
+
+      const q = questions[currentQ];
+      const progress = questions.length > 0 ? (currentQ / questions.length) * 100 : 0;
+      const timerPct = (timeLeft / 20) * 100;
+      const timerColor = timeLeft > 10 ? '#10b981' : timeLeft > 5 ? '#f59e0b' : '#ef4444';
+
+      // ==========================
+      // HOME SCREEN
+      // ==========================
+      if (screen === 'home') return h('div', { className: 'screen fade-in', style: { gap: '0.75rem', paddingTop: '0.5rem' } },
+        toast && h('div', { className: 'toast' }, toast),
+
+        // Top bar
+        h('div', { className: 'top-header' },
+          h('div', { className: 'avatar', onClick: () => setShowProfile(true) }, playerName.charAt(0).toUpperCase()),
+          h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } },
+            h('div', { style: { background: 'var(--card2)', borderRadius: '20px', padding: '4px 12px', border: '1px solid var(--border)', fontSize: '13px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' } },
+              h('span', null, '🔥'), h('span', { style: { color: '#f59e0b' } }, streak), ' streak'),
+            h('div', { className: 'dark-toggle', onClick: () => setDarkMode(d => !d) }, darkMode ? '☀️' : '🌙'),
+          )
+        ),
+
+        // Hero / Branding
+        h('div', { style: { textAlign: 'center', padding: '0.5rem 0 1rem' } },
+          h('div', { style: { fontSize: '52px', marginBottom: '8px' } }, '🧠'),
+          h('h1', { style: { fontSize: '32px', fontWeight: 800, lineHeight: 1 } },
+            h('span', { className: 'grad-text' }, 'Brain'),
+            h('span', { style: { color: 'var(--text)' } }, 'Battle')),
+          h('p', { style: { color: 'var(--text2)', fontSize: '14px', marginTop: '6px' } }, 'Challenge your mind. Beat the clock.')
+        ),
+
+        // Category selector
+        h('div', { className: 'card' },
+          h('p', { style: { fontSize: '12px', fontWeight: 700, color: 'var(--text3)', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '1px' } }, 'Select Category'),
+          h('div', { className: 'cat-grid' },
+            CATEGORIES.map(cat => h('div', {
+              key: cat,
+              className: `cat-card${selectedCat === cat ? ' selected' : ''}`,
+              onClick: () => setSelectedCat(cat),
+              style: { borderColor: selectedCat === cat ? CAT_COLORS[cat] : 'var(--border)' }
+            },
+              h('div', { style: { fontSize: '24px', marginBottom: '4px' } }, CAT_ICONS[cat] || '📚'),
+              h('div', { style: { fontSize: '11px', fontWeight: 600, color: selectedCat === cat ? CAT_COLORS[cat] : 'var(--text2)' } }, cat)
+            ))
+          )
+        ),
+
+        // Difficulty selector
+        h('div', { className: 'card' },
+          h('p', { style: { fontSize: '12px', fontWeight: 700, color: 'var(--text3)', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '1px' } }, 'Difficulty'),
+          h('div', { style: { display: 'flex', gap: '8px' } },
+            ['easy', 'medium', 'hard'].map(d => h('div', {
+              key: d,
+              className: `diff-btn${selectedDiff === d ? ' active-' + d : ''}`,
+              onClick: () => setSelectedDiff(d)
+            }, { easy: '🟢 Easy', medium: '🟡 Medium', hard: '🔴 Hard' }[d]))
+          )
+        ),
+
+        // Start Button
+        h('button', { className: 'btn btn-primary', style: { fontSize: '18px', padding: '1rem' }, onClick: startQuiz }, '⚡ Start Quiz'),
+
+        // Leaderboard + Profile
+        h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' } },
+          h('button', { className: 'btn btn-secondary', onClick: () => setShowLeaderboard(true) }, '🏆 Leaderboard'),
+          h('button', { className: 'btn btn-secondary', onClick: () => setShowProfile(true) }, '👤 Profile'),
+        ),
+
+        // Sound toggle
+        h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.5rem 0' } },
+          h('span', { style: { fontSize: '13px', color: 'var(--text3)' } }, soundOn ? '🔊 Sound On' : '🔇 Sound Off'),
+          h('div', {
+            style: { width: '44px', height: '24px', borderRadius: '12px', background: soundOn ? 'var(--purple)' : 'var(--bg3)', cursor: 'pointer', position: 'relative', transition: 'background 0.3s' },
+            onClick: () => setSoundOn(s => !s)
+          },
+            h('div', { style: { position: 'absolute', top: '3px', left: soundOn ? '22px' : '3px', width: '18px', height: '18px', borderRadius: '50%', background: '#fff', transition: 'left 0.3s' } })
+          )
+        ),
+
+        // LEADERBOARD MODAL
+        showLeaderboard && h('div', { className: 'modal-overlay', onClick: e => { if (e.target.className === 'modal-overlay') setShowLeaderboard(false) } },
+          h('div', { className: 'modal-sheet' },
+            h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' } },
+              h('h2', { style: { fontSize: '20px', fontWeight: 700 } }, '🏆 Leaderboard'),
+              h('button', { onClick: () => setShowLeaderboard(false), style: { background: 'none', border: 'none', color: 'var(--text2)', fontSize: '20px', cursor: 'pointer' } }, '×')
+            ),
+            FAKE_LEADERBOARD.map((p, i) => h('div', { key: i, className: 'leaderboard-row', style: { marginBottom: '8px' } },
+              h('div', { className: 'rank-badge', style: { background: i === 0 ? 'var(--gold)' : i === 1 ? '#b0b0b0' : i === 2 ? '#cd7f32' : 'var(--bg3)', color: i < 3 ? '#000' : 'var(--text)' } }, i === 0 ? '👑' : i + 1),
+              h('div', { style: { flex: 1 } },
+                h('div', { style: { fontWeight: 600, fontSize: '14px' } }, p.name),
+                h('div', { style: { fontSize: '12px', color: 'var(--text3)' } }, p.cat, ' • ', h('span', { style: { color: '#f59e0b' } }, p.streak, ' day streak'))
+              ),
+              h('div', { style: { fontWeight: 700, fontSize: '16px', color: 'var(--purple2)' } }, p.score)
+            ))
+          )
+        ),
+
+        // PROFILE MODAL
+        showProfile && h('div', { className: 'modal-overlay', onClick: e => { if (e.target.className === 'modal-overlay') setShowProfile(false) } },
+          h('div', { className: 'modal-sheet' },
+            h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' } },
+              h('h2', { style: { fontSize: '20px', fontWeight: 700 } }, '👤 Profile'),
+              h('button', { onClick: () => setShowProfile(false), style: { background: 'none', border: 'none', color: 'var(--text2)', fontSize: '20px', cursor: 'pointer' } }, '×')
+            ),
+            h('div', { style: { textAlign: 'center', marginBottom: '1.5rem' } },
+              h('div', { style: { width: '72px', height: '72px', borderRadius: '50%', background: 'linear-gradient(135deg,var(--purple),var(--pink))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px', fontWeight: 700, margin: '0 auto 12px' } },
+                playerName.charAt(0).toUpperCase()),
+              h('input', {
+                type: 'text', value: playerName,
+                onChange: e => { setPlayerName(e.target.value); setStorage('bb_name', e.target.value); },
+                style: { textAlign: 'center', fontWeight: 700, fontSize: '16px' }
+              }),
+            ),
+            h('div', { className: 'stat-row', style: { marginBottom: '1rem' } },
+              h('div', { className: 'stat-box' }, h('div', { style: { fontSize: '24px', fontWeight: 700, color: 'var(--purple2)' } }, history.length), h('div', { style: { fontSize: '12px', color: 'var(--text3)' } }, 'Quizzes')),
+              h('div', { className: 'stat-box' }, h('div', { style: { fontSize: '24px', fontWeight: 700, color: '#f59e0b' } }, streak, '🔥'), h('div', { style: { fontSize: '12px', color: 'var(--text3)' } }, 'Day Streak')),
+              h('div', { className: 'stat-box' }, h('div', { style: { fontSize: '24px', fontWeight: 700, color: 'var(--green)' } }, history.length > 0 ? Math.round(history.reduce((a, b) => a + (b.pct || 0), 0) / history.length) + '%' : '--'), h('div', { style: { fontSize: '12px', color: 'var(--text3)' } }, 'Avg Score')),
+              h('div', { className: 'stat-box' }, h('div', { style: { fontSize: '24px', fontWeight: 700, color: 'var(--pink)' } }, history.length > 0 ? Math.max(...history.map(h => h.score)) : 0), h('div', { style: { fontSize: '12px', color: 'var(--text3)' } }, 'Best Score')),
+            ),
+            h('p', { style: { fontSize: '12px', fontWeight: 700, color: 'var(--text3)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '1px' } }, 'Recent Quizzes'),
+            history.length === 0
+              ? h('p', { style: { color: 'var(--text3)', textAlign: 'center', padding: '1rem' } }, 'No quizzes yet — start playing!')
+              : history.slice(0, 8).map((e, i) => h('div', { key: i, style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.6rem 0.8rem', background: 'var(--card2)', borderRadius: '8px', marginBottom: '6px', border: '1px solid var(--border)' } },
+                h('div', null,
+                  h('span', { style: { fontSize: '13px', fontWeight: 600 } }, e.cat),
+                  h('span', { style: { fontSize: '11px', color: 'var(--text3)', marginLeft: '6px' } }, e.date)
+                ),
+                h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } },
+                  h('span', { style: { fontSize: '13px', color: 'var(--text3)' } }, e.correct, '/', e.total),
+                  h('span', { style: { fontSize: '13px', fontWeight: 700, color: e.pct >= 70 ? 'var(--green)' : e.pct >= 50 ? 'var(--amber)' : 'var(--red)' } }, e.pct + '%')
+                )
+              ))
+          )
+        )
+      );
+
+      // ==========================
+      // QUIZ SCREEN
+      // ==========================
+      if (screen === 'quiz' && q) return h('div', { className: 'screen slide-in', style: { gap: '0.75rem' } },
+        toast && h('div', { className: 'toast' }, toast),
+
+        // Quiz header
+        h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.25rem' } },
+          h('button', { onClick: goHome, style: { background: 'none', border: 'none', color: 'var(--text2)', fontSize: '20px', cursor: 'pointer', padding: '4px' } }, '←'),
+          h('div', { style: { fontSize: '13px', fontWeight: 600, color: 'var(--text2)' } }, selectedCat),
+          h('div', { style: { fontWeight: 700, fontSize: '16px', color: 'var(--purple2)' } },
+            h('span', { style: { color: 'var(--text3)', fontWeight: 400, fontSize: '13px' } }, '⚡ '), score, ' pts'),
+        ),
+
+        // Progress bar
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
+          h('div', { className: 'progress-bar', style: { flex: 1 } },
+            h('div', { className: 'progress-fill', style: { width: progress + '%' } })
+          ),
+          h('span', { style: { fontSize: '12px', fontWeight: 600, color: 'var(--text3)', whiteSpace: 'nowrap' } }, currentQ + 1, '/', questions.length)
+        ),
+
+        // Timer ring (SVG)
+        h('div', { style: { display: 'flex', justifyContent: 'center', margin: '0.25rem 0' } },
+          h('svg', { width: 80, height: 80, viewBox: '0 0 80 80' },
+            h('circle', { cx: 40, cy: 40, r: 34, fill: 'none', stroke: 'var(--bg3)', strokeWidth: 6 }),
+            h('circle', {
+              cx: 40, cy: 40, r: 34, fill: 'none', stroke: timerColor, strokeWidth: 6,
+              strokeDasharray: `${2 * Math.PI * 34}`,
+              strokeDashoffset: `${2 * Math.PI * 34 * (1 - timerPct / 100)}`,
+              strokeLinecap: 'round', transform: 'rotate(-90 40 40)',
+              style: { transition: 'stroke-dashoffset 0.9s linear, stroke 0.3s' }
+            }),
+            h('text', { x: 40, y: 46, textAnchor: 'middle', fill: timerColor, fontSize: 20, fontWeight: 700 }, timeLeft)
+          )
+        ),
+
+        // Question card
+        h('div', { className: 'card', style: { flex: 1 } },
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' } },
+            h('span', { className: 'tag', style: { background: `${CAT_COLORS[selectedCat]}22`, color: CAT_COLORS[selectedCat] } }, CAT_ICONS[selectedCat], ' ', selectedCat),
+            h('span', { className: 'tag', style: { background: selectedDiff === 'easy' ? '#10b98122' : selectedDiff === 'medium' ? '#f59e0b22' : '#ef444422', color: selectedDiff === 'easy' ? '#10b981' : selectedDiff === 'medium' ? '#f59e0b' : '#ef4444' } },
+              { easy: 'Easy', medium: 'Medium', hard: 'Hard' }[selectedDiff])
+          ),
+          h('h2', { style: { fontSize: '17px', fontWeight: 700, lineHeight: 1.5, marginBottom: '1.25rem' } }, q.q),
+
+          // Answer options
+          h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
+            q.shuffledOpts.map((opt, i) => {
+              let cls = 'answer-opt';
+              const correctShIdx = q.shuffledOpts.findIndex(o => o.origIdx === q.ans);
+              if (selectedAns !== null) {
+                cls += ' disabled';
+                if (i === correctShIdx) cls += ' correct';
+                else if (i === selectedAns && selectedAns !== correctShIdx) cls += ' wrong';
+              }
+              return h('div', { key: i, className: cls, onClick: () => handleAnswer(i) },
+                h('div', { className: 'opt-label' }, ['A', 'B', 'C', 'D'][i]),
+                h('span', { style: { fontSize: '14px', lineHeight: 1.4 } }, opt.text)
+              );
+            })
+          ),
+
+          // Explanation after answering
+          selectedAns !== null && h('div', { className: 'explanation-box' },
+            h('strong', null, answers[answers.length - 1]?.correct ? '✅ Correct! ' : '❌ Incorrect — '),
+            q.exp
+          )
+        )
+      );
+
+      // ==========================
+      // RESULTS SCREEN
+      // ==========================
+      if (screen === 'results') {
+        const correctCount = answers.filter(a => a.correct).length;
+        const total = questions.length;
+        const pct = Math.round((correctCount / total) * 100);
+        const rating = pct >= 90 ? '🏆 Legendary!' : pct >= 75 ? '⭐ Excellent!' : pct >= 60 ? '😊 Good Job!' : pct >= 40 ? '📚 Keep Learning!' : '💪 Try Again!';
+        const ratingColor = pct >= 90 ? '#ffd700' : pct >= 75 ? '#10b981' : pct >= 60 ? '#06b6d4' : pct >= 40 ? '#f59e0b' : '#ef4444';
+        const mins = Math.floor(elapsed / 60), secs = elapsed % 60;
+
+        return h('div', { className: 'screen fade-in', style: { gap: '0.75rem', paddingTop: '1rem' } },
+          toast && h('div', { className: 'toast' }, toast),
+
+          // Rating hero
+          h('div', { style: { textAlign: 'center', padding: '0.5rem 0 0.25rem' } },
+            h('div', { style: { fontSize: '48px', marginBottom: '6px' } }, rating.split(' ')[0]),
+            h('h2', { style: { fontSize: '22px', fontWeight: 800 } }, 'Quiz Complete!'),
+            h('p', { style: { color: ratingColor, fontWeight: 700, fontSize: '16px', marginTop: '4px' } }, rating),
+          ),
+
+          // Score ring
+          h('div', { style: { display: 'flex', justifyContent: 'center', marginBottom: '0.25rem' } },
+            h('div', { style: { position: 'relative', width: 130, height: 130 } },
+              h('svg', { width: 130, height: 130, viewBox: '0 0 130 130' },
+                h('circle', { cx: 65, cy: 65, r: 55, fill: 'none', stroke: 'var(--bg3)', strokeWidth: 10 }),
+                h('circle', {
+                  cx: 65, cy: 65, r: 55, fill: 'none', stroke: ratingColor, strokeWidth: 10,
+                  strokeDasharray: `${2 * Math.PI * 55}`,
+                  strokeDashoffset: `${2 * Math.PI * 55 * (1 - pct / 100)}`,
+                  strokeLinecap: 'round', transform: 'rotate(-90 65 65)'
+                })
+              ),
+              h('div', { style: { position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', textAlign: 'center' } },
+                h('div', { style: { fontSize: '30px', fontWeight: 800, color: ratingColor } }, pct + '%'),
+                h('div', { style: { fontSize: '11px', color: 'var(--text3)' } }, correctCount + '/' + total)
+              )
+            )
+          ),
+
+          // Stats grid
+          h('div', { className: 'stat-row' },
+            h('div', { className: 'stat-box' }, h('div', { style: { fontSize: '22px', fontWeight: 700, color: 'var(--purple2)' } }, score), h('div', { style: { fontSize: '12px', color: 'var(--text3)' } }, 'Total Score')),
+            h('div', { className: 'stat-box' }, h('div', { style: { fontSize: '22px', fontWeight: 700, color: 'var(--green)' } }, correctCount), h('div', { style: { fontSize: '12px', color: 'var(--text3)' } }, 'Correct')),
+            h('div', { className: 'stat-box' }, h('div', { style: { fontSize: '22px', fontWeight: 700, color: 'var(--amber)' } }, mins + 'm ' + secs + 's'), h('div', { style: { fontSize: '12px', color: 'var(--text3)' } }, 'Time')),
+            h('div', { className: 'stat-box' }, h('div', { style: { fontSize: '22px', fontWeight: 700, color: 'var(--pink)' } }, pct + '%'), h('div', { style: { fontSize: '12px', color: 'var(--text3)' } }, 'Accuracy')),
+          ),
+
+          h('button', {
+            className: 'btn btn-outline',
+            onClick: () => {
+              showToast('📋 Score copied!');
+              try { navigator.clipboard?.writeText(`I scored ${pct}% in ${selectedCat} on BrainBattle! 🧠⚡ Score: ${score}`); } catch (e) { }
+            }
+          }, '📤 Share Score'),
+
+          h('button', { className: 'btn btn-secondary', onClick: () => setShowReview(true) }, '🔍 Review Answers'),
+
+          h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' } },
+            h('button', { className: 'btn btn-primary', onClick: startQuiz }, '🔁 Play Again'),
+            h('button', { className: 'btn btn-secondary', onClick: goHome }, '🏠 Home'),
+          ),
+
+          // REVIEW MODAL
+          showReview && h('div', { className: 'modal-overlay', onClick: e => { if (e.target.className === 'modal-overlay') setShowReview(false) } },
+            h('div', { className: 'modal-sheet' },
+              h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' } },
+                h('h2', { style: { fontSize: '20px', fontWeight: 700 } }, '🔍 Review Answers'),
+                h('button', { onClick: () => setShowReview(false), style: { background: 'none', border: 'none', color: 'var(--text2)', fontSize: '20px', cursor: 'pointer' } }, '×')
+              ),
+              answers.map((a, i) => {
+                const qi = questions[a.qIdx]; if (!qi) return null;
+                return h('div', { key: i, className: 'review-item ' + (a.correct ? 'correct-r' : 'wrong-r'), style: { marginBottom: '10px' } },
+                  h('div', { style: { fontSize: '13px', fontWeight: 600, marginBottom: '6px', lineHeight: 1.4 } }, i + 1, '. ', qi.q),
+                  h('div', { style: { fontSize: '12px', marginBottom: '4px' } },
+                    a.correct
+                      ? h('span', { style: { color: 'var(--green)' } }, '✅ ', qi.shuffledOpts[a.chosen]?.text)
+                      : h('span', null,
+                        a.chosen >= 0
+                          ? h('span', { style: { color: 'var(--red)' } }, '❌ Your answer: ', qi.shuffledOpts[a.chosen]?.text, ' ')
+                          : h('span', { style: { color: 'var(--text3)' } }, '⏱ Time out — '),
+                        h('span', { style: { color: 'var(--green)' } }, ' ✅ Correct: ', qi.shuffledOpts[a.correctIdx]?.text)
+                      )
+                  ),
+                  h('div', { style: { fontSize: '11px', color: 'var(--text3)', lineHeight: 1.4 } }, qi.exp)
+                );
+              })
+            )
+          )
+        );
+      }
+
+      return h('div', { className: 'screen', style: { alignItems: 'center', justifyContent: 'center' } }, h('p', null, 'Loading...'));
+    }
+
+    ReactDOM.render(h(App), document.getElementById('root'));
+  </script>
+</body>
+
+</html>
